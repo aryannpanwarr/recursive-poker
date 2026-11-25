@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Serve All In: Descent on this PC and the local network (open the LAN URL on your phone).
+cd "$(dirname "$(readlink -f "$0")")"
+PORT=${PORT:-8077}
+echo "PC:    http://localhost:$PORT"
+for IP in $(ip -4 -o addr show scope global | awk '$2 ~ /^(wl|en|eth)/ {sub("/.*","",$4); print $4}'); do
+  echo "Phone: http://$IP:$PORT  (same Wi-Fi)"
+done
+if systemctl is-active -q ufw 2>/dev/null; then
+  echo "Firewall is on. If your phone can't connect, run once:  sudo ufw allow $PORT/tcp"
+fi
+python3 -m http.server "$PORT" --bind 0.0.0.0 >/dev/null 2>&1 &
+PID=$!
+sleep 0.5
+[ "$1" != "--no-open" ] && (xdg-open "http://localhost:$PORT" >/dev/null 2>&1 &)
+trap 'kill $PID' EXIT INT TERM
+wait $PID

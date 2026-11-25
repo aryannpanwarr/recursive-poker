@@ -1,0 +1,5 @@
+dist/
+android/build/
+puzzles
+node_modules/
+*.keystore

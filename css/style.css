@@ -98,7 +98,7 @@ body {
 #title { justify-content: space-between; align-items: center; text-align: center; }
 .logo { margin-top: 7dvh; }
 .logo h1 {
-  font-size: clamp(58px, 17vw, 84px); font-weight: 900; line-height: .9; letter-spacing: -.03em;
+  font-size: clamp(44px, 13.5vw, 72px); font-weight: 900; line-height: .9; letter-spacing: -.03em;
   background: linear-gradient(180deg, #fff3cf, var(--gold) 55%, #b9791a);
   -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 6px 30px rgba(244, 197, 90, .25));

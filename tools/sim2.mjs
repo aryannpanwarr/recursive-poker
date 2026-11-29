@@ -1,4 +1,4 @@
-import { playHand } from '../js/engine.js';
+import { playHand, forcedBets } from '../js/engine.js';
 import { Bot, newModel, updateModel } from '../js/bot.js';
 import { makeOpponent, LADDER } from '../js/genome.js';
 import { shuffle, mulberry32 } from '../js/rng.js';
@@ -17,12 +17,12 @@ for (let r = 0; r < RUNS; r++) for (let idx = 0; idx < LADDER.length; idx++) {
     const me = new Bot(base), bot = new Bot(opp);
     const models = [newModel(), newModel()];
     let stacks = [opp.stack, opp.stack], button = m % 2, h = 0;
-    while (stacks[0] > 0 && stacks[1] > 0 && h < 300) {
-      const bb = Math.round(opp.bb * MULTS[Math.min(11, Math.floor(h / opp.per))]);
+    while (stacks[0] > 0 && stacks[1] > 0 && h < 400) {
+      const fb = forcedBets(stacks, h, opp.bb);
       if (opp.phases.length > 1) { const frac = stacks[1] / opp.stack; const want = frac < 0.33 && opp.phases.length > 2 ? 2 : frac < 0.6 ? 1 : 0; if (want > bot.phase) bot.setPhase(want); }
       const io = { event: async () => {}, act: async (p, v) => (p === 0 ? me : bot).decide(v, models[1 - p]) };
       const start = stacks.slice();
-      const res = await playHand({ stacks, button, sb: Math.round(bb / 2), bb, deck: shuffle(freshDeck(), mulberry32(r * 1e6 + idx * 1e4 + m * 100 + h)), io });
+      const res = await playHand({ stacks, button, ...fb, deck: shuffle(freshDeck(), mulberry32(r * 1e6 + idx * 1e4 + m * 100 + h)), io });
       if (res.stacks[0] + res.stacks[1] !== start[0] + start[1]) throw new Error('chips');
       updateModel(models[0], res.log, 0); updateModel(models[1], res.log, 1);
       bot.afterHand(res, start);

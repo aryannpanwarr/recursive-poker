@@ -3,9 +3,18 @@
 import { evalHand, best5, handName } from './cards.js';
 import { headsUpEquity } from './equity.js';
 
-export async function playHand({ stacks, button, sb, bb, deck, io }) {
+// Recursive Poker rule: hand 1 is played with normal blinds. From hand 2 on there are no
+// blinds; both players must ante 10% of the smaller stack, and the ante is also the minimum bet.
+export const ANTE_RATE = 0.1;
+export function forcedBets(stacks, handNo, bb) {
+  if (handNo === 0) return { sb: Math.round(bb / 2), bb, ante: 0 };
+  const ante = Math.max(1, Math.round(Math.min(stacks[0], stacks[1]) * ANTE_RATE));
+  return { sb: 0, bb: ante, ante };
+}
+
+export async function playHand({ stacks, button, sb, bb, ante = 0, deck, io }) {
   const S = {
-    stacks: stacks.slice(), button, sb, bb, board: [], hole: [[], []],
+    stacks: stacks.slice(), button, sb, bb, ante, board: [], hole: [[], []],
     pot: 0, bets: [0, 0], contrib: [0, 0], street: 0, folded: -1, log: [], allIn: false, allInEq: null,
   };
   let di = 0;
@@ -15,11 +24,18 @@ export async function playHand({ stacks, button, sb, bb, deck, io }) {
   const bbP = 1 - button;
 
   await io.event('start', S);
-  put(S, button, Math.min(sb, S.stacks[button]));
-  put(S, bbP, Math.min(bb, S.stacks[bbP]));
-  await io.event('blinds', S);
+  if (ante > 0) {
+    for (const p of [0, 1]) put(S, p, Math.min(ante, S.stacks[p]));
+    await io.event('blinds', S);
+    await collect(S, io);
+  } else {
+    put(S, button, Math.min(sb, S.stacks[button]));
+    put(S, bbP, Math.min(bb, S.stacks[bbP]));
+    await io.event('blinds', S);
+  }
   await io.event('deal', S);
-  await round(S, button, io);
+  // With antes only, nobody has bet yet: the non-button player acts first, as on later streets.
+  if (!(ante > 0 && (S.stacks[0] === 0 || S.stacks[1] === 0))) await round(S, ante > 0 ? bbP : button, io);
 
   for (let st = 1; st <= 3 && S.folded < 0; st++) {
     await collect(S, io);
@@ -112,7 +128,7 @@ async function round(S, first, io) {
       const view = {
         me: p, hole: S.hole[p], board: S.board.slice(), street: S.street,
         pot: S.pot + S.bets[0] + S.bets[1], myBet: S.bets[p], oppBet: S.bets[o],
-        myStack: S.stacks[p], oppStack: S.stacks[o], bb: S.bb, sb: S.sb, button: S.button === p,
+        myStack: S.stacks[p], oppStack: S.stacks[o], bb: S.bb, sb: S.sb, ante: S.ante, button: S.button === p,
         log: S.log, ...legal,
       };
       const a = (await io.act(p, view, S)) || { type: 'fold' };

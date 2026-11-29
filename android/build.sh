@@ -26,5 +26,5 @@ cp build/dex/classes.dex build/apk/
 "$BT/zipalign" -f -p 4 build/unsigned.apk build/aligned.apk
 [ -f "$KEY" ] || keytool -genkeypair -keystore "$KEY" -storepass "$ALLIN_KEY_PASS" -keypass "$ALLIN_KEY_PASS" \
     -alias allin -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=All In Descent" >/dev/null 2>&1
-"$BT/apksigner" sign --ks "$KEY" --ks-pass env:ALLIN_KEY_PASS --out ../dist/all-in.apk build/aligned.apk
-ls -la ../dist/all-in.apk
+"$BT/apksigner" sign --ks "$KEY" --ks-pass env:ALLIN_KEY_PASS --out ../dist/recursive-poker.apk build/aligned.apk
+ls -la ../dist/recursive-poker.apk

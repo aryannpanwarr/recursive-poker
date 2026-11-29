@@ -136,6 +136,7 @@ export class Bot {
     const oppRaises = v.log.filter((a) => a.street === 0 && a.p !== v.me && a.type === 'raise').length;
     const foldAdj = model ? clamp(1 + g.adapt * (model.foldPre - 0.4) * 1.4, 0.7, 1.5) : 1;
     const shoveBB = this.q('shover') ? Math.max(g.shoveBB, 22) : g.shoveBB;
+    if (v.ante) return this.antePreflop(v, g, model, p, oppRaises, foldAdj);
 
     if (effBB <= shoveBB) {
       if (oppRaises === 0) {
@@ -181,6 +182,38 @@ export class Bot {
       return { type: 'raise', to: this.q('minraise') && Math.random() < 0.6 ? v.minTo : v.oppBet * (2.6 + g.size * 0.8) };
     }
     if (soft(defendTop - p)) return { type: 'call' };
+    return { type: 'fold' };
+  }
+
+  // Ante mode (no blinds, 10% antes): dead money is big, so open wide, size off the pot,
+  // and defend by equity vs the bettor's range against the price.
+  antePreflop(v, g, model, p, oppRaises, foldAdj) {
+    const pot = v.pot;
+    const spr = Math.min(v.myStack, v.oppStack + v.oppBet) / pot;
+    if (oppRaises === 0) {
+      const openTop = clamp((0.3 + g.loose * 0.45 + g.agg * 0.15) * foldAdj + (v.button ? 0.08 : 0), 0.15, 0.95);
+      if (soft(openTop - p, 0.03) || (Math.random() < g.bluff * 0.5 && p < 0.85)) {
+        this.intent = p > openTop ? 'bluff' : p < 0.15 ? 'value' : null;
+        if (this.q('shover') && Math.random() < 0.5) return { type: 'raise', to: v.maxTo };
+        if (this.q('limper') && Math.random() < 0.6) return { type: 'check' };
+        const f = this.q('minraise') && Math.random() < 0.7 ? 0 : 0.45 + g.size * 0.35 + Math.random() * 0.25;
+        return { type: 'raise', to: Math.max(v.minTo, pot * f) };
+      }
+      return { type: 'check' };
+    }
+    const odds = v.toCall / (pot + v.toCall);
+    const pfr = model ? model.pfrRate : 0.45;
+    let range = clamp(pfr * 1.1, 0.25, 0.9) * (oppRaises >= 2 ? 0.4 : 1);
+    if (v.oppStack === 0) range *= 0.8; // all-ins are a bit stronger than opens
+    const eq = equityVsRange(v.hole, [], clamp(range, 0.08, 1), 260) + gauss() * g.err * 0.6;
+    this.strength = eq;
+    const valueEq = 0.6 - g.threeBet * 0.12 + (oppRaises >= 2 ? 0.06 : 0);
+    if (v.canRaise && (soft(eq - valueEq, 0.02) || (oppRaises < 2 && Math.random() < g.bluff * 0.25 && eq > 0.38))) {
+      this.intent = eq > valueEq ? 'value' : 'bluff';
+      if (spr < 2.5 || this.q('shover')) return { type: 'raise', to: v.maxTo };
+      return { type: 'raise', to: v.oppBet * (2.4 + g.size * 0.6) };
+    }
+    if (eq + g.sticky * 0.5 + (g.loose - 0.6) * 0.04 > odds) return { type: 'call' };
     return { type: 'fold' };
   }
 

@@ -1,5 +1,5 @@
 import { freshDeck } from './cards.js';
-import { playHand } from './engine.js';
+import { playHand, forcedBets } from './engine.js';
 import { Bot, newModel, updateModel } from './bot.js';
 import { makeOpponent, LADDER, KIND_INFO, QUIRKS, PHASE_TEXT } from './genome.js';
 import { mulberry32, hashSeed, shuffle } from './rng.js';
@@ -23,7 +23,6 @@ function cyclePace() {
 }
 const save = () => saveAll({ meta, run });
 
-const MULTS = [1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96];
 const N = LADDER.length;
 const hearts = (n) => `${'❤️'.repeat(n)}${'🖤'.repeat(Math.max(0, MAX_LIVES - n))}`;
 
@@ -62,7 +61,7 @@ function splash({ big, title = '', sub = '', cls = '', ms = 1800 }) {
 function showTitle() {
   const el = $('#title');
   el.innerHTML = `
-    <div class="logo"><h1>ALL IN</h1><div class="sub">DESCENT</div></div>
+    <div class="logo"><h1>RECURSIVE</h1><div class="sub">POKER</div></div>
     <div class="fan"></div>
     <div class="title-actions">
       ${run ? `<button class="btn gold wide" data-k="cont">Continue · Match ${run.idx + 1}/${N} · ${hearts(run.lives)}</button>` : ''}
@@ -119,7 +118,7 @@ function confirmSheet(title, body, yes, onYes) {
 function openHelp(onClose) {
   openSheet(`<div class="scroll help">
     <div class="page-h">How to play</div>
-    <p><b>Pure heads-up No-Limit Hold’em.</b> Normal deck, normal rules, nothing changes the cards.</p>
+    <p><b>Heads-up No-Limit Hold’em with one rule: no hiding.</b> After the first hand there are no blinds. Every hand, both players must put in <b>10% of the smaller stack</b> before the cards are dealt, and you can bet more on top. Every fold costs you. Play every hand the best you can.</p>
     <p><b>${N} opponents, match after match.</b> Bust one, the next sits down. Challengers, elites, two bosses, and The House last. After every match: continue or end the game.</p>
     <p><b>Every run is new.</b> Each opponent is generated on the spot with their own style: how loose, how aggressive, how often they bluff, how they size bets.</p>
     <p><b>Read them.</b> Every opponent has hidden habits (❔). Some check-raise, some can’t fold a river, some think longer when they’re strong. Catch a habit in play and it’s revealed.</p>
@@ -201,7 +200,7 @@ function showNext(lost = false) {
       <div class="nx-k ${cur.kind}">${label}</div>
       <div class="nx-face">${cur.emoji}</div>
       <div class="nx-n">${cur.name}</div>
-      <div class="nx-d">${cur.archLabel} · ${fmt(cur.stack / cur.bb)} big blinds deep</div>
+      <div class="nx-d">${cur.archLabel} · ${fmt(cur.stack)} chips each</div>
       ${lost ? `<div class="nx-d">${cur.name.split(' ').at(-1)} remembers how you play.</div>` : ''}
     </div>
     <div class="nx-actions">
@@ -228,7 +227,7 @@ async function intro(opp) {
     big: `<span class="vs-em">${opp.emoji}</span>`,
     title: `<div class="vs-kind">${opp.kind === 'reg' ? `Match ${opp.idx + 1}` : KIND_INFO[opp.kind].label}</div>${opp.name}`,
     sub: `<div class="vs-arch">${opp.archLabel}</div><div class="vs-q">${quirkHTML}</div>
-      <div class="vs-meta">${fmt(opp.stack)} chips each · blinds ${opp.bb / 2}/${opp.bb}, up every ${opp.per} hands${tries ? ` · rematch #${tries}` : ''}</div>
+      <div class="vs-meta">${fmt(opp.stack)} chips each · then 10% antes every hand${tries ? ` · rematch #${tries}` : ''}</div>
       <div class="vs-tap">tap to start</div>`,
     ms: big ? 3200 : 2300,
   });
@@ -253,9 +252,8 @@ async function playMatch() {
   await wait(300);
   const attempt = run.attempts[opp.idx] || 0;
   while (m.stacks[0] > 0 && m.stacks[1] > 0) {
-    const level = Math.floor(m.handNo / opp.per);
-    const bb = Math.round(opp.bb * MULTS[Math.min(level, MULTS.length - 1)]), sb = Math.round(bb / 2);
-    if (m.handNo > 0 && m.handNo % opp.per === 0) { toast(`⏫ Blinds up · ${fmt(sb)}/${fmt(bb)}`); sfx.level(); haptic('level'); }
+    const fb = forcedBets(m.stacks, m.handNo, opp.bb);
+    if (m.handNo === 1) { toast(`💸 Antes on · everyone pays 10% every hand`); sfx.level(); haptic('level'); }
     // Bosses change gears when they drop under 60% (and the final boss again under 34%) of their stack.
     if (opp.phases.length > 1) {
       const frac = m.stacks[1] / opp.stack;
@@ -270,7 +268,7 @@ async function playMatch() {
     save();
     const deck = shuffle(freshDeck(), mulberry32(hashSeed(run.seed, run.idx, attempt, m.handNo)));
     const start = m.stacks.slice();
-    const res = await playHand({ stacks: m.stacks, button: m.button, sb, bb, deck, io: table.io });
+    const res = await playHand({ stacks: m.stacks, button: m.button, ...fb, deck, io: table.io });
     updateModel(m.model, res.log, 0);
     run.memory[opp.idx] = m.model;
     bot.afterHand(res, start);

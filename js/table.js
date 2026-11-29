@@ -147,9 +147,10 @@ export class Table {
   }
 
   updateBlinds(S) {
-    const d = this.duel, per = this.node.per;
-    const left = per - (d.handNo % per);
-    this.el.blinds.innerHTML = `Blinds <b>${fmt(S.sb)}/${fmt(S.bb)}</b> · Hand ${d.handNo + 1}<br><span class="up">↑ in ${left}</span>`;
+    const d = this.duel;
+    this.el.blinds.innerHTML = S.ante
+      ? `Ante <b>${fmt(S.ante)}</b> each · Hand ${d.handNo + 1}<br><span class="up">10% of the short stack</span>`
+      : `Blinds <b>${fmt(S.sb)}/${fmt(S.bb)}</b> · Hand ${d.handNo + 1}<br><span class="up">10% antes from next hand</span>`;
   }
 
   renderNotes() {
@@ -446,7 +447,7 @@ export class Table {
       : view.callAmt >= view.myStack ? `All-in<small>${fmt(view.callAmt)}</small>` : `Call<small>${fmt(view.callAmt)}</small>`;
     E.bRaise.disabled = !view.canRaise;
     const allinOnly = view.canRaise && view.minTo >= view.maxTo;
-    const verb = view.street > 0 && view.oppBet === 0 ? 'Bet' : 'Raise';
+    const verb = (view.street > 0 || view.ante) && view.oppBet === 0 ? 'Bet' : 'Raise';
     E.bRaise.innerHTML = allinOnly ? `All-in<small>${fmt(view.maxTo)}</small>` : verb;
     E.bRaise.classList.toggle('allin', allinOnly);
   }
@@ -485,7 +486,7 @@ export class Table {
 
   presetList(v) {
     const pot = v.pot, list = [];
-    if (v.street === 0 && v.oppBet <= v.bb) {
+    if (v.street === 0 && !v.ante && v.oppBet <= v.bb) {
       for (const m of [2.5, 3, 4]) list.push([`${m}×`, v.bb * m]);
       list.push(['Pot', v.oppBet + pot + v.toCall]);
     } else {
@@ -501,7 +502,7 @@ export class Table {
     const presets = this.presetList(v);
     E.presets.innerHTML = presets.map(([l, to], i) => `<button class="preset" data-i="${i}">${l}</button>`).join('');
     $$('.preset', E.presets).forEach((b) => (b.onclick = () => { this.setRaise(presets[+b.dataset.i][1], b); this.syncSlider(); haptic('tick'); sfx.tick(); }));
-    E.rsLbl.textContent = v.street > 0 && v.oppBet === 0 ? 'BET' : 'RAISE TO';
+    E.rsLbl.textContent = (v.street > 0 || v.ante) && v.oppBet === 0 ? 'BET' : 'RAISE TO';
     const def = presets.find(([l]) => l === '¾' || l === '2.5×') || presets[0];
     this.setRaise(def[1], E.presets.children[presets.indexOf(def)]);
     this.syncSlider();
@@ -522,7 +523,7 @@ export class Table {
     this.raiseTo = to;
     tweenNumber(E.rsV, +E.rsV.textContent.replace(/,/g, '') || 0, to, 160, fmt);
     const allin = to >= v.maxTo;
-    E.bRaise.innerHTML = allin ? `All-in<small>${fmt(to)}</small>` : `${v.street > 0 && v.oppBet === 0 ? 'Bet' : 'Raise to'}<small>${fmt(to)}</small>`;
+    E.bRaise.innerHTML = allin ? `All-in<small>${fmt(to)}</small>` : `${(v.street > 0 || v.ante) && v.oppBet === 0 ? 'Bet' : 'Raise to'}<small>${fmt(to)}</small>`;
     E.bRaise.classList.toggle('allin', allin);
     $$('.preset', E.presets).forEach((b) => b.classList.toggle('on', b === presetBtn));
   }

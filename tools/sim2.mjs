@@ -16,7 +16,7 @@ for (let r = 0; r < RUNS; r++) for (let idx = 0; idx < LADDER.length; idx++) {
   for (let m = 0; m < MATCHES; m++) {
     const me = new Bot(base), bot = new Bot(opp);
     const models = [newModel(), newModel()];
-    let stacks = [opp.stack, opp.stack], button = m % 2, h = 0;
+    let stacks = [1000, opp.stack], button = m % 2, h = 0;
     while (stacks[0] > 0 && stacks[1] > 0 && h < 400) {
       const fb = forcedBets(stacks, h, opp.bb);
       if (opp.phases.length > 1) { const frac = stacks[1] / opp.stack; const want = frac < 0.33 && opp.phases.length > 2 ? 2 : frac < 0.6 ? 1 : 0; if (want > bot.phase) bot.setPhase(want); }

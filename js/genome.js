@@ -4,11 +4,13 @@ import { mulberry32, hashSeed, gauss } from './rng.js';
 
 // The run: match after match until the final boss.
 export const LADDER = ['reg', 'reg', 'elite', 'boss', 'reg', 'reg', 'elite', 'boss', 'reg', 'elite', 'elite', 'final'];
+export const YOU_STACK = 1000;
 export const KIND_INFO = {
+  // You always start with YOU_STACK; the opponent's stack is its "HP" (the difficulty lever).
   reg: { label: 'Challenger', stack: 1000, bb: 20, per: 6 },
   elite: { label: 'Elite', stack: 1200, bb: 20, per: 7 },
   boss: { label: 'Boss', stack: 1500, bb: 20, per: 7 },
-  final: { label: 'Final Boss', stack: 2000, bb: 20, per: 8 },
+  final: { label: 'Final Boss', stack: 2400, bb: 20, per: 8 },
 };
 
 export const QUIRKS = {

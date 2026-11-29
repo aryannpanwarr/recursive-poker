@@ -152,7 +152,7 @@ export class Table {
     const pct = antePct(d.handNo);
     let k = 1; while (pct < ANTE_MAX && antePct(d.handNo + k) === pct) k++;
     const up = pct === ANTE_MAX ? 'max ante' : k === 1 ? `${pct + 1}% next hand` : `${pct + 1}% in ${k} hands`;
-    this.el.blinds.innerHTML = `Ante <b>${pct}%</b> · you <b>${fmt(S.ante[0])}</b> · ${this.node.name.split(' ')[0]} <b>${fmt(S.ante[1])}</b><br>`
+    this.el.blinds.innerHTML = `Ante <b>${pct}%</b> · you <b>${fmt(S.ante[0])}</b> · ${this.node.name.startsWith('The ') ? this.node.name.split(' ').at(-1) : this.node.name.split(' ')[0]} <b>${fmt(S.ante[1])}</b><br>`
       + `<span class="up">Hand ${d.handNo + 1} · ${up}</span>`;
   }
 

@@ -1,7 +1,7 @@
 import { freshDeck } from './cards.js';
 import { playHand, forcedBets, antePct, ANTE_MAX } from './engine.js';
 import { Bot, newModel, updateModel } from './bot.js';
-import { makeOpponent, LADDER, KIND_INFO, PHASE_TEXT } from './genome.js';
+import { makeOpponent, LADDER, KIND_INFO, PHASE_TEXT, YOU_STACK } from './genome.js';
 import { mulberry32, hashSeed, shuffle } from './rng.js';
 import { newRun, loadAll, saveAll, defaultMeta, MAX_LIVES } from './run.js';
 import { settings, PACES, sfx, haptic, unlockAudio, wait, confetti, shake } from './fx.js';
@@ -112,7 +112,7 @@ function openHelp(onClose) {
     <p><b>${N} opponents, match after match.</b> Bust one, the next sits down. Challengers, elites, two bosses, and The House last. After every match: continue or end the game.</p>
     <p><b>Every run is new.</b> Each opponent is generated on the spot with their own style: how loose, how aggressive, how often they bluff, how they size bets.</p>
     <p><b>Nobody tells you how they play.</b> Every opponent has their own style and habits. Work them out yourself.</p>
-    <p><b>Bosses change gears</b> once you take a chunk of their stack.</p>
+    <p><b>Bosses are bigger.</b> Elites start with 1.2× your chips, bosses 1.5× and The House 2.4×. They also change gears once you take a chunk of their stack.</p>
     <p><b>Lives:</b> you have ${MAX_LIVES} ❤️. Lose a match and you lose a life, then face that opponent again, and they remember how you play. Beat a boss to win a life back.</p>
     <p><b>Speed:</b> too fast? Change ⏱ Speed in the menu (☰) or on the title screen.</p>
     <p><b>Keys:</b> F fold, C check/call, R raise, Enter confirm. Tap the table to skip a pause.</p>
@@ -190,7 +190,7 @@ function showNext(lost = false) {
       <div class="nx-k ${cur.kind}">${label}</div>
       <div class="nx-face">${cur.emoji}</div>
       <div class="nx-n">${cur.name}</div>
-      <div class="nx-d">${fmt(cur.stack)} chips each</div>
+      <div class="nx-d">${cur.stack > YOU_STACK ? `<b>${fmt(cur.stack)}</b> chips vs your ${fmt(YOU_STACK)}` : `${fmt(cur.stack)} chips each`}</div>
       ${lost ? `<div class="nx-d">${cur.name.split(' ').at(-1)} remembers how you play.</div>` : ''}
     </div>
     <div class="nx-actions">
@@ -214,7 +214,7 @@ async function intro(opp) {
     cls: `vs-splash ${opp.kind}`,
     big: `<span class="vs-em">${opp.emoji}</span>`,
     title: `<div class="vs-kind">${opp.kind === 'reg' ? `Match ${opp.idx + 1}` : KIND_INFO[opp.kind].label}</div>${opp.name}`,
-    sub: `      <div class="vs-meta">${fmt(opp.stack)} chips each · ante 1% rising to 10%${tries ? ` · rematch #${tries}` : ''}</div>
+    sub: `      <div class="vs-meta">${opp.stack > YOU_STACK ? `${fmt(opp.stack)} chips vs your ${fmt(YOU_STACK)}` : `${fmt(opp.stack)} chips each`} · ante 1% rising to 10%${tries ? ` · rematch #${tries}` : ''}</div>
       <div class="vs-tap">tap to start</div>`,
     ms: big ? 3200 : 2300,
   });
@@ -223,7 +223,7 @@ async function intro(opp) {
 
 function startMatch(opp) {
   run.match = {
-    stacks: [opp.stack, opp.stack], handNo: 0, button: Math.random() < 0.5 ? 0 : 1,
+    stacks: [YOU_STACK, opp.stack], handNo: 0, button: Math.random() < 0.5 ? 0 : 1,
     model: run.memory[opp.idx] || newModel(), bot: { phase: 0, tilt: 0 },
   };
   save();

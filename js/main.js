@@ -118,7 +118,7 @@ function confirmSheet(title, body, yes, onYes) {
 function openHelp(onClose) {
   openSheet(`<div class="scroll help">
     <div class="page-h">How to play</div>
-    <p><b>Heads-up No-Limit Hold’em with one rule: no hiding.</b> After the first hand there are no blinds. Every hand, both players must put in <b>10% of the smaller stack</b> before the cards are dealt, and you can bet more on top. Every fold costs you. Play every hand the best you can.</p>
+    <p><b>Heads-up No-Limit Hold’em with one rule: no hiding.</b> After the first hand there are no blinds. Every hand, each player must put in <b>10% of their own chips</b> before the cards are dealt, and you can bet more on top. Every fold costs you. Play every hand the best you can.</p>
     <p><b>${N} opponents, match after match.</b> Bust one, the next sits down. Challengers, elites, two bosses, and The House last. After every match: continue or end the game.</p>
     <p><b>Every run is new.</b> Each opponent is generated on the spot with their own style: how loose, how aggressive, how often they bluff, how they size bets.</p>
     <p><b>Read them.</b> Every opponent has hidden habits (❔). Some check-raise, some can’t fold a river, some think longer when they’re strong. Catch a habit in play and it’s revealed.</p>
@@ -253,7 +253,7 @@ async function playMatch() {
   const attempt = run.attempts[opp.idx] || 0;
   while (m.stacks[0] > 0 && m.stacks[1] > 0) {
     const fb = forcedBets(m.stacks, m.handNo, opp.bb);
-    if (m.handNo === 1) { toast(`💸 Antes on · everyone pays 10% every hand`); sfx.level(); haptic('level'); }
+    if (m.handNo === 1) { toast(`💸 Antes on · each player pays 10% of their chips every hand`); sfx.level(); haptic('level'); }
     // Bosses change gears when they drop under 60% (and the final boss again under 34%) of their stack.
     if (opp.phases.length > 1) {
       const frac = m.stacks[1] / opp.stack;

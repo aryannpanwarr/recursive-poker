@@ -149,7 +149,7 @@ export class Table {
   updateBlinds(S) {
     const d = this.duel;
     this.el.blinds.innerHTML = S.ante
-      ? `Ante <b>${fmt(S.ante)}</b> each · Hand ${d.handNo + 1}<br><span class="up">10% of the short stack</span>`
+      ? `Antes: you <b>${fmt(S.ante[0])}</b> · ${this.node.name.split(' ')[0]} <b>${fmt(S.ante[1])}</b><br><span class="up">10% of each stack · Hand ${d.handNo + 1}</span>`
       : `Blinds <b>${fmt(S.sb)}/${fmt(S.bb)}</b> · Hand ${d.handNo + 1}<br><span class="up">10% antes from next hand</span>`;
   }
 

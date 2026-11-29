@@ -6,7 +6,7 @@ Heads-up No-Limit Hold'em against procedurally generated bots, with one rule: **
 
 ## How it plays
 
-- **The rule.** Hand 1 is played with normal blinds. After that there are no blinds: every hand both players must ante **10% of the smaller stack**, and the ante is also the minimum bet. Every fold costs you, so you have to play bad hands well. Each hand's stake comes from the result of the one before it.
+- **The rule.** Hand 1 is played with normal blinds. After that there are no blinds: every hand each player must ante **10% of their own stack**. The bigger stack pays more, so the leader can never sit back. Every fold costs you, so you have to play bad hands well. Each hand's stake comes from the result of the one before it.
 - **Real poker otherwise.** Normal deck, normal rules. Nothing changes the cards or the odds.
 - **Match after match.** 12 opponents in a row: challengers, elites, two bosses, and The House last. Bust one and the next sits down.
 - **After every match you get two choices: End game or Continue.**

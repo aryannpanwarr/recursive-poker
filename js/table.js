@@ -1,6 +1,6 @@
 // The duel table: renders engine events with animation and collects the player's actions.
 import { evalHand, handName, holeName } from './cards.js';
-import { QUIRKS, KIND_INFO } from './genome.js';
+import { KIND_INFO } from './genome.js';
 import { settings, sfx, haptic, wait, shake, tweenNumber, confetti } from './fx.js';
 import { $, $$, h, fmt, pct, cardEl, flyIn, flyChips, chipHTML } from './ui.js';
 
@@ -154,11 +154,8 @@ export class Table {
   }
 
   renderNotes() {
-    const opp = this.node, seen = this.game.revealed(opp.idx);
-    const chips = opp.quirks.map((k) => seen.includes(k)
-      ? `<span class="qchip on" title="${QUIRKS[k].hint}">${QUIRKS[k].icon} ${QUIRKS[k].name}</span>`
-      : '<span class="qchip">❔ ???</span>').join('');
-    this.el.notes.innerHTML = `<span class="qchip arch">${opp.archLabel}</span>` + chips;
+    // No reads shown: you learn how an opponent plays only by playing them.
+    this.el.notes.innerHTML = '';
   }
   setMood() {
     const b = this.bot;
@@ -168,8 +165,7 @@ export class Table {
   checkReveals() {
     const b = this.bot;
     if (!b.tags.length) return;
-    const tags = b.tags.splice(0);
-    for (const k of tags) if (b.quirks.has(k)) this.game.reveal(this.node.idx, k);
+    b.tags.length = 0; // habits stay hidden
   }
   async phaseShift(text) {
     const f = this.el.flash;

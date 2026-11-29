@@ -10,7 +10,7 @@ Heads-up No-Limit Hold'em against procedurally generated bots, with one rule: **
 - **Real poker otherwise.** Normal deck, normal rules. Nothing changes the cards or the odds.
 - **Match after match.** 12 opponents in a row: challengers, elites, two bosses, and The House last. Bust one and the next sits down.
 - **After every match you get two choices: End game or Continue.**
-- **Every run is new.** Each opponent is generated on the spot from a style genome (looseness, aggression, bluffing, stickiness, trapping, sizing, 3-bets, shove depth) plus hidden habits you uncover by playing them: check-raisers, river nits, players whose timing gives them away.
+- **Every run is new.** Each opponent is generated on the spot from a style genome (looseness, aggression, bluffing, stickiness, trapping, sizing, 3-bets, shove depth) plus hidden habits: check-raisers, river nits, players whose timing gives them away. Nothing is labelled; you work them out by playing.
 - **Bosses shift gears** when you take a chunk of their stack.
 - **3 lives.** Lose a match and you rematch the same opponent, who remembers how you play. Beating a boss gives a life back.
 - **Speed setting.** Turbo, Fast, Normal, Slow, Very slow (on the title screen or ☰ menu).

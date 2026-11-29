@@ -1,7 +1,7 @@
 import { freshDeck } from './cards.js';
 import { playHand, forcedBets } from './engine.js';
 import { Bot, newModel, updateModel } from './bot.js';
-import { makeOpponent, LADDER, KIND_INFO, QUIRKS, PHASE_TEXT } from './genome.js';
+import { makeOpponent, LADDER, KIND_INFO, PHASE_TEXT } from './genome.js';
 import { mulberry32, hashSeed, shuffle } from './rng.js';
 import { newRun, loadAll, saveAll, defaultMeta, MAX_LIVES } from './run.js';
 import { settings, PACES, sfx, haptic, unlockAudio, wait, confetti, shake } from './fx.js';
@@ -28,16 +28,6 @@ const hearts = (n) => `${'❤️'.repeat(n)}${'🖤'.repeat(Math.max(0, MAX_LIVE
 
 const game = {
   get run() { return run; },
-  revealed: (idx) => run?.revealed[idx] || [],
-  reveal(idx, k) {
-    const list = (run.revealed[idx] ||= []);
-    if (list.includes(k)) return;
-    list.push(k); save();
-    const q = QUIRKS[k];
-    toast(`🔍 Read: ${q.icon} <b>${q.name}</b> · ${q.hint}`, 3200);
-    sfx.reveal(); haptic('level');
-    table.renderNotes();
-  },
   openMenu, openRankings,
 };
 const table = new Table($('#table'), game);
@@ -121,8 +111,8 @@ function openHelp(onClose) {
     <p><b>Heads-up No-Limit Hold’em with one rule: no hiding.</b> After the first hand there are no blinds. Every hand, each player must put in <b>10% of their own chips</b> before the cards are dealt, and you can bet more on top. Every fold costs you. Play every hand the best you can.</p>
     <p><b>${N} opponents, match after match.</b> Bust one, the next sits down. Challengers, elites, two bosses, and The House last. After every match: continue or end the game.</p>
     <p><b>Every run is new.</b> Each opponent is generated on the spot with their own style: how loose, how aggressive, how often they bluff, how they size bets.</p>
-    <p><b>Read them.</b> Every opponent has hidden habits (❔). Some check-raise, some can’t fold a river, some think longer when they’re strong. Catch a habit in play and it’s revealed.</p>
-    <p><b>Bosses change gears</b> once you take a chunk of their stack. Re-read them.</p>
+    <p><b>Nobody tells you how they play.</b> Every opponent has their own style and habits. Work them out yourself.</p>
+    <p><b>Bosses change gears</b> once you take a chunk of their stack.</p>
     <p><b>Lives:</b> you have ${MAX_LIVES} ❤️. Lose a match and you lose a life, then face that opponent again, and they remember how you play. Beat a boss to win a life back.</p>
     <p><b>Speed:</b> too fast? Change ⏱ Speed in the menu (☰) or on the title screen.</p>
     <p><b>Keys:</b> F fold, C check/call, R raise, Enter confirm. Tap the table to skip a pause.</p>
@@ -200,7 +190,7 @@ function showNext(lost = false) {
       <div class="nx-k ${cur.kind}">${label}</div>
       <div class="nx-face">${cur.emoji}</div>
       <div class="nx-n">${cur.name}</div>
-      <div class="nx-d">${cur.archLabel} · ${fmt(cur.stack)} chips each</div>
+      <div class="nx-d">${fmt(cur.stack)} chips each</div>
       ${lost ? `<div class="nx-d">${cur.name.split(' ').at(-1)} remembers how you play.</div>` : ''}
     </div>
     <div class="nx-actions">
@@ -217,8 +207,6 @@ function showNext(lost = false) {
 
 async function intro(opp) {
   const tries = run.attempts[opp.idx] || 0;
-  const seen = game.revealed(opp.idx);
-  const quirkHTML = opp.quirks.map((k) => seen.includes(k) ? `<span class="qchip on">${QUIRKS[k].icon} ${QUIRKS[k].name}</span>` : '<span class="qchip">❔ ???</span>').join('');
   const big = opp.kind === 'boss' || opp.kind === 'final';
   sfx.whoosh();
   if (big) { sfx.phase(); haptic('allin'); } else haptic('raise');
@@ -226,8 +214,7 @@ async function intro(opp) {
     cls: `vs-splash ${opp.kind}`,
     big: `<span class="vs-em">${opp.emoji}</span>`,
     title: `<div class="vs-kind">${opp.kind === 'reg' ? `Match ${opp.idx + 1}` : KIND_INFO[opp.kind].label}</div>${opp.name}`,
-    sub: `<div class="vs-arch">${opp.archLabel}</div><div class="vs-q">${quirkHTML}</div>
-      <div class="vs-meta">${fmt(opp.stack)} chips each · then 10% antes every hand${tries ? ` · rematch #${tries}` : ''}</div>
+    sub: `      <div class="vs-meta">${fmt(opp.stack)} chips each · then 10% antes every hand${tries ? ` · rematch #${tries}` : ''}</div>
       <div class="vs-tap">tap to start</div>`,
     ms: big ? 3200 : 2300,
   });

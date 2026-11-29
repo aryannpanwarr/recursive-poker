@@ -581,3 +581,4 @@ input[type=range]::-moz-range-thumb { width: 28px; height: 28px; border: 0; bord
 .nx-actions .btn { min-height: 58px; font-size: 17px; white-space: nowrap; padding-inline: 10px; }
 @keyframes nxIn { from { opacity: 0; transform: translateY(18px) scale(.97); } }
 @keyframes nxFace { 50% { transform: translateY(-6px); } }
+.opp .notes { display: none; }

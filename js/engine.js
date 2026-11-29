@@ -3,14 +3,26 @@
 import { evalHand, best5, handName } from './cards.js';
 import { headsUpEquity } from './equity.js';
 
-// Recursive Poker rule: hand 1 is played with normal blinds. From hand 2 on there are no
-// blinds; each player must ante 10% of their own stack (dead money, never refunded).
-// The minimum bet is the smaller of the two antes.
-export const ANTE_RATE = 0.1;
-export function forcedBets(stacks, handNo, bb) {
-  if (handNo === 0) return { sb: Math.round(bb / 2), bb, ante: 0 };
-  const ante = stacks.map((s) => Math.min(s, Math.max(1, Math.round(s * ANTE_RATE))));
-  return { sb: 0, bb: Math.min(...ante), ante };
+// Recursive Poker rule: no blinds. Every hand each player antes a % of their own stack
+// (dead money, never refunded). The minimum bet is the smaller of the two antes.
+// Ramp schedules (handNo starts at 0):
+//   'step1'  +1% every hand            1,2,3,…,10
+//   'step2'  +1% every 2 hands         1,1,2,2,…,10
+//   'hybrid' slow then fast            1,1,2,2,3,3,4,4,5,5,6,7,8,9,10
+export const ANTE_MAX = 10;
+export let ANTE_MODE = 'hybrid';
+export const setAnteMode = (m) => { ANTE_MODE = m; };
+export function antePct(handNo) {
+  let p;
+  if (ANTE_MODE === 'step1') p = 1 + handNo;
+  else if (ANTE_MODE === 'step2') p = 1 + Math.floor(handNo / 2);
+  else p = handNo < 10 ? 1 + Math.floor(handNo / 2) : 6 + (handNo - 10);
+  return Math.min(ANTE_MAX, p);
+}
+export function forcedBets(stacks, handNo) {
+  const r = antePct(handNo) / 100;
+  const ante = stacks.map((s) => Math.min(s, Math.max(1, Math.round(s * r))));
+  return { sb: 0, bb: Math.min(...ante), ante, pct: antePct(handNo) };
 }
 
 export async function playHand({ stacks, button, sb, bb, ante = 0, deck, io }) {

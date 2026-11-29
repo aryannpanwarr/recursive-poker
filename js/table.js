@@ -1,6 +1,7 @@
 // The duel table: renders engine events with animation and collects the player's actions.
 import { evalHand, handName, holeName } from './cards.js';
 import { KIND_INFO } from './genome.js';
+import { antePct, ANTE_MAX } from './engine.js';
 import { settings, sfx, haptic, wait, shake, tweenNumber, confetti } from './fx.js';
 import { $, $$, h, fmt, pct, cardEl, flyIn, flyChips, chipHTML } from './ui.js';
 
@@ -148,9 +149,11 @@ export class Table {
 
   updateBlinds(S) {
     const d = this.duel;
-    this.el.blinds.innerHTML = S.ante
-      ? `Antes: you <b>${fmt(S.ante[0])}</b> · ${this.node.name.split(' ')[0]} <b>${fmt(S.ante[1])}</b><br><span class="up">10% of each stack · Hand ${d.handNo + 1}</span>`
-      : `Blinds <b>${fmt(S.sb)}/${fmt(S.bb)}</b> · Hand ${d.handNo + 1}<br><span class="up">10% antes from next hand</span>`;
+    const pct = antePct(d.handNo);
+    let k = 1; while (pct < ANTE_MAX && antePct(d.handNo + k) === pct) k++;
+    const up = pct === ANTE_MAX ? 'max ante' : k === 1 ? `${pct + 1}% next hand` : `${pct + 1}% in ${k} hands`;
+    this.el.blinds.innerHTML = `Ante <b>${pct}%</b> · you <b>${fmt(S.ante[0])}</b> · ${this.node.name.split(' ')[0]} <b>${fmt(S.ante[1])}</b><br>`
+      + `<span class="up">Hand ${d.handNo + 1} · ${up}</span>`;
   }
 
   renderNotes() {

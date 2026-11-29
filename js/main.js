@@ -1,5 +1,5 @@
 import { freshDeck } from './cards.js';
-import { playHand, forcedBets } from './engine.js';
+import { playHand, forcedBets, antePct, ANTE_MAX } from './engine.js';
 import { Bot, newModel, updateModel } from './bot.js';
 import { makeOpponent, LADDER, KIND_INFO, PHASE_TEXT } from './genome.js';
 import { mulberry32, hashSeed, shuffle } from './rng.js';
@@ -108,7 +108,7 @@ function confirmSheet(title, body, yes, onYes) {
 function openHelp(onClose) {
   openSheet(`<div class="scroll help">
     <div class="page-h">How to play</div>
-    <p><b>Heads-up No-Limit Hold’em with one rule: no hiding.</b> After the first hand there are no blinds. Every hand, each player must put in <b>10% of their own chips</b> before the cards are dealt, and you can bet more on top. Every fold costs you. Play every hand the best you can.</p>
+    <p><b>Heads-up No-Limit Hold’em with one rule: no hiding.</b> There are no blinds. Every hand, each player must put in an <b>ante: a % of their own chips</b>, and you can bet more on top. It starts at <b>1%</b> and rises slowly at first (+1% every 2 hands up to 5%), then fast (+1% every hand) up to <b>10%</b> from hand 15. Early hands are deep poker; late hands are a knife fight. Every fold costs you, and waiting only gets more expensive.</p>
     <p><b>${N} opponents, match after match.</b> Bust one, the next sits down. Challengers, elites, two bosses, and The House last. After every match: continue or end the game.</p>
     <p><b>Every run is new.</b> Each opponent is generated on the spot with their own style: how loose, how aggressive, how often they bluff, how they size bets.</p>
     <p><b>Nobody tells you how they play.</b> Every opponent has their own style and habits. Work them out yourself.</p>
@@ -214,7 +214,7 @@ async function intro(opp) {
     cls: `vs-splash ${opp.kind}`,
     big: `<span class="vs-em">${opp.emoji}</span>`,
     title: `<div class="vs-kind">${opp.kind === 'reg' ? `Match ${opp.idx + 1}` : KIND_INFO[opp.kind].label}</div>${opp.name}`,
-    sub: `      <div class="vs-meta">${fmt(opp.stack)} chips each · then 10% antes every hand${tries ? ` · rematch #${tries}` : ''}</div>
+    sub: `      <div class="vs-meta">${fmt(opp.stack)} chips each · ante 1% rising to 10%${tries ? ` · rematch #${tries}` : ''}</div>
       <div class="vs-tap">tap to start</div>`,
     ms: big ? 3200 : 2300,
   });
@@ -239,8 +239,11 @@ async function playMatch() {
   await wait(300);
   const attempt = run.attempts[opp.idx] || 0;
   while (m.stacks[0] > 0 && m.stacks[1] > 0) {
-    const fb = forcedBets(m.stacks, m.handNo, opp.bb);
-    if (m.handNo === 1) { toast(`💸 Antes on · each player pays 10% of their chips every hand`); sfx.level(); haptic('level'); }
+    const fb = forcedBets(m.stacks, m.handNo);
+    if (m.handNo > 0 && fb.pct > antePct(m.handNo - 1)) {
+      toast(fb.pct === ANTE_MAX ? `🔥 Ante maxed · ${fb.pct}% every hand` : `⏫ Ante up · ${fb.pct}% of your chips`);
+      sfx.level(); haptic('level');
+    }
     // Bosses change gears when they drop under 60% (and the final boss again under 34%) of their stack.
     if (opp.phases.length > 1) {
       const frac = m.stacks[1] / opp.stack;
